@@ -19,10 +19,6 @@ const allowedOrigins = (process.env.FRONTEND_URL ?? "http://localhost:5173")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-// Productos que todavía no están listos para publicar (sin foto/descripción).
-// No se borran porque tienen pedidos asociados: se ocultan solo de la tienda.
-const HIDDEN_PRODUCT_SLUGS = ["blend-500", "vertex-500ml", "native-spray-wax"];
-
 app.use(
   cors({
     origin(origin, callback) {
@@ -32,7 +28,8 @@ app.use(
     },
   }),
 );
-app.use(express.json());
+// Límite alto para la subida de fotos del admin (base64).
+app.use(express.json({ limit: "10mb" }));
 
 // Health liviano: NO toca la base. Render lo usa para saber si el proceso vive
 // sin despertar el compute de Neon (eso era lo que agotaba la cuota free).
@@ -56,7 +53,7 @@ app.get("/sitemap.xml", async (_req, res, next) => {
   try {
     const [products, categories] = await Promise.all([
       prisma.product.findMany({
-        where: { slug: { notIn: HIDDEN_PRODUCT_SLUGS } },
+        where: { published: true },
         select: { slug: true, updatedAt: true },
         orderBy: { name: "asc" },
       }),
@@ -93,7 +90,7 @@ app.get("/api/categories", async (_req, res, next) => {
       orderBy: { name: "asc" },
       include: {
         _count: {
-          select: { products: { where: { slug: { notIn: HIDDEN_PRODUCT_SLUGS } } } },
+          select: { products: { where: { published: true } } },
         },
       },
     });
@@ -108,7 +105,7 @@ app.get("/api/products", async (req, res, next) => {
     const { category, featured, q } = req.query as Record<string, string | undefined>;
     const products = await prisma.product.findMany({
       where: {
-        slug: { notIn: HIDDEN_PRODUCT_SLUGS },
+        published: true,
         ...(category ? { category: { slug: category } } : {}),
         ...(featured === "true" ? { featured: true } : {}),
         ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }] } : {}),
@@ -131,14 +128,15 @@ app.get("/api/products/:slug", async (req, res, next) => {
         // productos relacionados misma categoría
       },
     });
-    if (!product || HIDDEN_PRODUCT_SLUGS.includes(product.slug)) {
+    if (!product || !product.published) {
       return res.status(404).json({ error: "Producto no encontrado" });
     }
 
     const related = await prisma.product.findMany({
       where: {
         categoryId: product.categoryId,
-        slug: { notIn: [...HIDDEN_PRODUCT_SLUGS, product.slug] },
+        published: true,
+        slug: { not: product.slug },
       },
       include: { category: true },
       take: 4,

@@ -35,12 +35,12 @@ export function validateOrder(input: Partial<CreateOrderInput>): string[] {
 export async function createOrder(prisma: PrismaClient, input: CreateOrderInput) {
   const slugs = [...new Set(input.items.map((i) => i.slug))];
   const products = await prisma.product.findMany({
-    where: { slug: { in: slugs } },
+    where: { slug: { in: slugs }, published: true },
     include: { category: true },
   });
 
   if (products.length !== slugs.length) {
-    throw new Error("Alguno de los productos no existe");
+    throw new Error("Alguno de los productos no existe o no está disponible");
   }
 
   const bySlug = new Map(products.map((product) => [product.slug, product]));

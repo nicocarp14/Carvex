@@ -6,6 +6,13 @@ import {
   withProductVariants,
   type ProductVariant,
 } from "./productVariants.js";
+import {
+  AUTO_PUBLISH_DELAY_MS,
+  getPublishStatus,
+  publishCatalogNow,
+  scheduleCatalogPublish,
+} from "./catalogPublisher.js";
+import { commitFiles, isGitHubConfigured } from "./github.js";
 
 const ORDER_STATUSES = [
   "PENDIENTE",
@@ -274,6 +281,8 @@ export function adminRouter(prisma: PrismaClient) {
         variants,
         imageUrl: body.imageUrl ? String(body.imageUrl).trim() : "",
         featured: Boolean(body.featured),
+        // Al crear, si no se especifica, queda visible.
+        published: body.published === undefined ? true : Boolean(body.published),
       },
     };
   };
@@ -292,6 +301,7 @@ export function adminRouter(prisma: PrismaClient) {
         include: { category: true },
       });
 
+      scheduleCatalogPublish(prisma);
       res.status(201).json(withProductVariants(product));
     } catch (err) {
       next(err);
@@ -326,6 +336,7 @@ export function adminRouter(prisma: PrismaClient) {
         include: { category: true },
       });
 
+      scheduleCatalogPublish(prisma);
       res.json(withProductVariants(product));
     } catch (err) {
       next(err);
@@ -339,13 +350,15 @@ export function adminRouter(prisma: PrismaClient) {
 
       const used = await prisma.orderItem.count({ where: { productId: id } });
       if (used > 0) {
-        return res.status(409).json({
-          error: "No se puede borrar: el producto aparece en pedidos existentes. Editá sus datos en su lugar.",
-        });
+        // Tiene pedidos: no se borra para no romper el historial, se oculta.
+        await prisma.product.update({ where: { id }, data: { published: false } });
+        scheduleCatalogPublish(prisma);
+        return res.json({ ok: true, hidden: true });
       }
 
       await prisma.product.delete({ where: { id } });
-      res.json({ ok: true });
+      scheduleCatalogPublish(prisma);
+      res.json({ ok: true, hidden: false });
     } catch (err) {
       next(err);
     }
@@ -379,6 +392,7 @@ export function adminRouter(prisma: PrismaClient) {
       }
 
       const category = await prisma.category.create({ data: { name, slug } });
+      scheduleCatalogPublish(prisma);
       res.status(201).json(category);
     } catch (err) {
       next(err);
@@ -406,6 +420,7 @@ export function adminRouter(prisma: PrismaClient) {
       }
 
       const category = await prisma.category.update({ where: { id }, data: { name, slug } });
+      scheduleCatalogPublish(prisma);
       res.json(category);
     } catch (err) {
       next(err);
@@ -425,7 +440,66 @@ export function adminRouter(prisma: PrismaClient) {
       }
 
       await prisma.category.delete({ where: { id } });
+      scheduleCatalogPublish(prisma);
       res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ---------- Catálogo estático ----------
+  router.get("/admin/catalog/status", (_req, res) => {
+    res.json({ ...getPublishStatus(), autoPublishDelayMs: AUTO_PUBLISH_DELAY_MS });
+  });
+
+  router.post("/admin/catalog/publish", async (_req, res, next) => {
+    try {
+      const result = await publishCatalogNow(prisma);
+      res.json({ ok: true, ...result, status: getPublishStatus() });
+    } catch (err) {
+      res.status(502).json({
+        error: err instanceof Error ? err.message : "No se pudo publicar el catálogo",
+      });
+    }
+  });
+
+  // Sube una foto y la commitea a frontend/public/productos/.
+  // El navegador ya la comprime antes de mandarla.
+  router.post("/admin/upload", async (req, res, next) => {
+    try {
+      if (!isGitHubConfigured()) {
+        return res.status(400).json({
+          error: "Falta configurar GITHUB_TOKEN en Render para subir imágenes.",
+        });
+      }
+
+      const { data, filename } = (req.body ?? {}) as { data?: string; filename?: string };
+      const match =
+        typeof data === "string"
+          ? data.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/)
+          : null;
+
+      if (!match) {
+        return res.status(400).json({ error: "Formato de imagen inválido (JPG, PNG o WebP)." });
+      }
+
+      const [, kind, base64] = match;
+      const buffer = Buffer.from(base64, "base64");
+      if (buffer.length === 0) return res.status(400).json({ error: "La imagen está vacía." });
+      if (buffer.length > 6 * 1024 * 1024) {
+        return res.status(413).json({ error: "La imagen supera los 6 MB." });
+      }
+
+      const ext = kind === "jpeg" ? "jpg" : kind;
+      const base = slugify(String(filename ?? "imagen").replace(/\.[^.]+$/, "")) || "imagen";
+      const file = `${base}-${Date.now()}.${ext}`;
+
+      const commit = await commitFiles(
+        [{ path: `frontend/public/productos/${file}`, content: buffer }],
+        `Subir imagen ${file}`,
+      );
+
+      res.status(201).json({ url: `/productos/${file}`, commitUrl: commit.url });
     } catch (err) {
       next(err);
     }

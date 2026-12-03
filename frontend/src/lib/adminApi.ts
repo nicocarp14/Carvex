@@ -93,7 +93,38 @@ export type ProductInput = {
   variants: ProductVariant[];
   imageUrl?: string;
   featured: boolean;
+  published: boolean;
 };
+
+export type CatalogStatus = {
+  configured: boolean;
+  pending: boolean;
+  autoPublishDelayMs: number;
+  last: {
+    at: string;
+    ok: boolean;
+    changed: boolean;
+    commitUrl?: string;
+    error?: string;
+  } | null;
+};
+
+export const fetchCatalogStatus = () => request<CatalogStatus>("/api/admin/catalog/status");
+
+export const publishCatalog = () =>
+  request<{
+    ok: true;
+    changed: boolean;
+    commitSha?: string;
+    commitUrl?: string;
+    status: CatalogStatus;
+  }>("/api/admin/catalog/publish", { method: "POST" });
+
+export const uploadProductImage = (data: string, filename: string) =>
+  request<{ url: string; commitUrl?: string }>("/api/admin/upload", {
+    method: "POST",
+    body: JSON.stringify({ data, filename }),
+  });
 
 export const fetchAdminProducts = () => request<Product[]>("/api/admin/products");
 
@@ -104,7 +135,7 @@ export const updateProduct = (id: number, data: ProductInput) =>
   request<Product>(`/api/admin/products/${id}`, { method: "PUT", body: JSON.stringify(data) });
 
 export const deleteProduct = (id: number) =>
-  request<{ ok: true }>(`/api/admin/products/${id}`, { method: "DELETE" });
+  request<{ ok: true; hidden: boolean }>(`/api/admin/products/${id}`, { method: "DELETE" });
 
 // ---------- Categorías ----------
 export const fetchAdminCategories = () => request<Category[]>("/api/admin/categories");

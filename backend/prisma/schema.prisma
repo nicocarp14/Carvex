@@ -42,6 +42,7 @@ model Product {
   size           String? // Ej: 500ml, 1L
   variants       Json    @default("[]")
   featured       Boolean @default(false)
+  published      Boolean @default(true) // visible en la tienda pública
   // Sin campo stock: la venta es a pedido.
   orderItems     OrderItem[]
   createdAt      DateTime @default(now())

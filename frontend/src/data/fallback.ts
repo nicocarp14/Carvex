@@ -1,7 +1,5 @@
-// GENERADO AUTOMÁTICAMENTE por scripts/export-catalog.mjs
-// Fuente: https://carvex-api.onrender.com
-// Fecha: 2026-12-03T21:04:18.308Z
-// No editar a mano: corré `npm run export:catalog`.
+// GENERADO AUTOMÁTICAMENTE desde el panel admin de Carvex.
+// No editar a mano: usá "Publicar catálogo" en el admin o `npm run export:catalog`.
 import type { Product, Category } from "../types";
 
 export const categoriesFallback: Category[] = [

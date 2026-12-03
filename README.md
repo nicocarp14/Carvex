@@ -56,17 +56,25 @@ La tienda pública no consulta la API para mostrar productos: usa
 `frontend/src/data/fallback.ts`. Para que Render/Neon puedan dormir y no se
 consuma la cuota free, ese archivo es la fuente del catálogo visible.
 
-Cuando edites productos en el panel admin, no se reflejan en la web hasta
-regenerar y desplegar:
+El panel admin lo mantiene actualizado solo:
 
-```bash
-npm run export:catalog   # requiere la API despierta (puede tardar ~60 s)
-npm run build:frontend
-git add frontend/src/data/fallback.ts && git commit -m "Actualizar catálogo" && git push
-```
+- Al guardar un producto o categoría, ~20 s después el backend regenera
+  `frontend/src/data/fallback.ts`, lo commitea a GitHub y Vercel redeploya
+  (1-2 min hasta que se ve en la web).
+- En **Admin → Productos** hay un botón **Publicar ahora** y el estado de la
+  última publicación.
+- Las fotos se suben desde el admin: se comprimen en el navegador y se
+  commitean a `frontend/public/productos/`.
+- Borrar un producto que tiene pedidos lo **oculta** (`published = false`) para
+  no romper el historial. Los que no tienen pedidos se borran de verdad.
 
-Los 3 productos incompletos (`blend-500`, `vertex-500ml`, `native-spray-wax`)
-quedan ocultos y no se exportan. No se borran porque tienen pedidos asociados.
+Requiere en Render:
+
+- `GITHUB_TOKEN`: fine-grained PAT del repo con permiso **Contents: Read and write**.
+- Opcionales: `GITHUB_REPO` (default `nicocarp14/Carvex`) y `GITHUB_BRANCH`
+  (default `main`).
+
+Alternativa desde una PC (sin admin): `npm run export:catalog` + commit + push.
 
 ## Panel admin
 

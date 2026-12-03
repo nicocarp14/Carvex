@@ -17,10 +17,6 @@ import path from "node:path";
 
 const API_URL = (process.env.CARVEX_API_URL ?? "https://carvex-api.onrender.com").replace(/\/$/, "");
 
-// Mismos slugs que oculta el backend: tienen pedidos asociados, pero todavía
-// no tienen foto/descripción listas para publicar.
-const HIDDEN_PRODUCT_SLUGS = new Set(["blend-500", "vertex-500ml", "native-spray-wax"]);
-
 const outFile = path.resolve("frontend/src/data/fallback.ts");
 const publicDir = path.resolve("frontend/public");
 
@@ -37,7 +33,8 @@ try {
     getJson("/api/categories"),
   ]);
 
-  const products = allProducts.filter((p) => !HIDDEN_PRODUCT_SLUGS.has(p.slug));
+  // La API ya devuelve solo productos publicados (published = true).
+  const products = allProducts;
 
   const countByCategory = new Map();
   for (const product of products) {
@@ -83,10 +80,8 @@ try {
     },
   }));
 
-  const banner = `// GENERADO AUTOMÁTICAMENTE por scripts/export-catalog.mjs
-// Fuente: ${API_URL}
-// Fecha: ${new Date().toISOString()}
-// No editar a mano: corré \`npm run export:catalog\`.
+  const banner = `// GENERADO AUTOMÁTICAMENTE desde el panel admin de Carvex.
+// No editar a mano: usá "Publicar catálogo" en el admin o \`npm run export:catalog\`.
 import type { Product, Category } from "../types";
 
 export const categoriesFallback: Category[] = ${JSON.stringify(categories, null, 2)};

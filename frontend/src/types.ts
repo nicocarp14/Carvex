@@ -18,6 +18,7 @@ export interface Product {
   size: string | null;
   variants: ProductVariant[];
   featured: boolean;
+  published?: boolean; // visible en la tienda (default true)
   category: Category;
   related?: Product[];
 }
