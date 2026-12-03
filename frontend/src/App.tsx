@@ -8,6 +8,7 @@ import ProductDetail from "./pages/ProductDetail";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import HowItWorks from "./pages/HowItWorks";
+import NotFound from "./pages/NotFound";
 import AdminLogin from "./pages/admin/Login";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/como-funciona" element={<HowItWorks />} />
           <Route path="/como-trabajamos" element={<HowItWorks />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
 
         {/* Panel admin */}
@@ -65,6 +67,7 @@ export default function App() {
           <Route path="pedidos/:id" element={<AdminOrderDetail />} />
           <Route path="productos" element={<AdminProducts />} />
           <Route path="categorias" element={<AdminCategories />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </BrowserRouter>

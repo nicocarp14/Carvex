@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { fetchProducts, fetchCategories } from "../lib/api";
-import type { Product, Category } from "../types";
+import { fetchProducts } from "../lib/api";
+import { useSeo } from "../lib/seo";
+import type { Product } from "../types";
 import ProductCard from "../components/ProductCard";
 import HeroBanner from "../components/HeroBanner";
 import InstagramFeed from "../components/InstagramFeed";
@@ -9,19 +10,16 @@ import CatalogRequestModal from "../components/CatalogRequestModal";
 
 export default function Home() {
   const [featured, setFeatured] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [term, setTerm] = useState("");
   const [catalogRequestOpen, setCatalogRequestOpen] = useState(false);
   const navigate = useNavigate();
 
+  useSeo({ path: "/" });
+
   useEffect(() => {
-    document.title = "Carvex | Detailing Vonixx Argentina";
-    Promise.all([fetchProducts({ featured: true }), fetchCategories()])
-      .then(([productos, cats]) => {
-        setFeatured(productos);
-        setCategories(cats);
-      })
+    fetchProducts({ featured: true })
+      .then(setFeatured)
       .finally(() => setLoading(false));
   }, []);
 
@@ -103,10 +101,7 @@ export default function Home() {
           <h2 className="font-display text-2xl font-bold">Más vendidos Vonixx</h2>
           <p className="text-slate-600">Los elegidos por detailers profesionales.</p>
           {loading ? (
-            <p className="mt-6 text-sm text-slate-500">
-              Cargando productos... si es la primera visita del día, el servidor puede tardar hasta
-              40 segundos en despertar.
-            </p>
+            <p className="mt-6 text-sm text-slate-500">Cargando productos...</p>
           ) : (
             <>
               <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">

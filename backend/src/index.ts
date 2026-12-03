@@ -5,6 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { createOrder, validateOrder, type CreateOrderInput } from "./orders.js";
 import { adminRouter } from "./admin.js";
 import { withProductVariants } from "./productVariants.js";
+import { rateLimit } from "./rateLimit.js";
 
 // En desarrollo, Neon CLI escribe las URLs en la raíz del monorepo.
 // backend/.env tiene prioridad si existe (por ejemplo, en producción).
@@ -13,6 +14,8 @@ dotenv.config();
 
 const app = express();
 const prisma = new PrismaClient();
+// Render está detrás de un proxy: así req.ip es la IP real del cliente.
+app.set("trust proxy", 1);
 const PORT = Number(process.env.PORT ?? 4000);
 const allowedOrigins = (process.env.FRONTEND_URL ?? "http://localhost:5173")
   .split(",")
@@ -28,8 +31,10 @@ app.use(
     },
   }),
 );
-// Límite alto para la subida de fotos del admin (base64).
-app.use(express.json({ limit: "10mb" }));
+// Solo la subida de fotos acepta cuerpos grandes (base64).
+// El resto de la API queda con un límite chico para no aceptar payloads enormes.
+app.use("/api/admin/upload", express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "200kb" }));
 
 // Health liviano: NO toca la base. Render lo usa para saber si el proceso vive
 // sin despertar el compute de Neon (eso era lo que agotaba la cuota free).
@@ -151,8 +156,9 @@ app.get("/api/products/:slug", async (req, res, next) => {
   }
 });
 
-// Pedidos — creados desde el checkout y confirmados por WhatsApp
-app.post("/api/orders", async (req, res, next) => {
+// Pedidos — creados desde el checkout y confirmados por WhatsApp.
+// Límite por IP: un cliente normal hace 1-2 pedidos; esto frena el spam.
+app.post("/api/orders", rateLimit({ windowMs: 10 * 60_000, max: 20 }), async (req, res, next) => {
   try {
     const input = req.body as CreateOrderInput;
     const errors = validateOrder(input);
@@ -171,35 +177,36 @@ app.post("/api/orders", async (req, res, next) => {
   }
 });
 
-app.get("/api/orders/:id", async (req, res, next) => {
-  try {
-    const id = Number(req.params.id);
-    if (Number.isNaN(id)) return res.status(400).json({ error: "ID inválido" });
-    const order = await prisma.order.findUnique({
-      where: { id },
-      include: { items: { include: { product: true } } },
-    });
-    if (!order) return res.status(404).json({ error: "Pedido no encontrado" });
-    res.json({
-      ...order,
-      items: order.items.map((item) => ({
-        ...item,
-        product: withProductVariants(item.product),
-      })),
-    });
-  } catch (err) {
-    next(err);
-  }
-});
+// El detalle de un pedido solo se ve desde el admin autenticado
+// (/api/admin/orders/:id). No hay endpoint público con datos de clientes.
+
+// Login: frena fuerza bruta por IP (10 intentos cada 15 minutos).
+app.use(
+  "/api/auth/login",
+  rateLimit({ windowMs: 15 * 60_000, max: 10, message: "Demasiados intentos de login." }),
+);
 
 // Panel admin — auth + /admin/* (protegido con JWT)
 app.use("/api", adminRouter(prisma));
 
-// Error handler simple
+// Error handler: respeta los códigos de body-parser (413/400) y no filtra internos.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error(err);
-  res.status(500).json({ error: "Error interno" });
+  const e = err as { status?: number; statusCode?: number; type?: string; message?: string };
+  const status = e.status ?? e.statusCode ?? 500;
+
+  if (status >= 500) console.error(err);
+
+  if (status === 413 || e.type === "entity.too.large") {
+    return res.status(413).json({ error: "El cuerpo de la petición es demasiado grande." });
+  }
+  if (e.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "JSON inválido." });
+  }
+
+  res
+    .status(status >= 400 && status < 600 ? status : 500)
+    .json({ error: status >= 500 ? "Error interno" : (e.message ?? "Solicitud inválida") });
 });
 
 app.listen(PORT, () => console.log(`Carvex API en http://localhost:${PORT}`));

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { cartItemKey, useCart } from "../store/cart";
 import { formatPrice } from "../lib/format";
+import { useSeo } from "../lib/seo";
 import ProductImage from "../components/ProductImage";
 
 export default function Cart() {
@@ -9,6 +10,8 @@ export default function Cart() {
   const remove = useCart((s) => s.remove);
   const clear = useCart((s) => s.clear);
   const total = items.reduce((a, i) => a + i.variant.price * i.qty, 0);
+
+  useSeo({ title: "Carrito | Carvex", path: "/carrito", noindex: true });
 
   if (items.length === 0) {
     return (

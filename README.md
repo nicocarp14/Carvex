@@ -59,8 +59,10 @@ consuma la cuota free, ese archivo es la fuente del catálogo visible.
 El panel admin lo mantiene actualizado solo:
 
 - Al guardar un producto o categoría, ~20 s después el backend regenera
-  `frontend/src/data/fallback.ts`, lo commitea a GitHub y Vercel redeploya
-  (1-2 min hasta que se ve en la web).
+  `frontend/src/data/fallback.ts` y `frontend/public/sitemap.xml`, los commitea
+  juntos a GitHub y Vercel redeploya (1-2 min hasta que se ve en la web).
+- El sitemap incluye home, catálogo, categorías con productos y cada ficha
+  `/producto/:slug`, así Google descubre los productos sin depender de la SPA.
 - En **Admin → Productos** hay un botón **Publicar ahora** y el estado de la
   última publicación.
 - Las fotos se suben desde el admin: se comprimen en el navegador y se
@@ -71,10 +73,20 @@ El panel admin lo mantiene actualizado solo:
 Requiere en Render:
 
 - `GITHUB_TOKEN`: fine-grained PAT del repo con permiso **Contents: Read and write**.
-- Opcionales: `GITHUB_REPO` (default `nicocarp14/Carvex`) y `GITHUB_BRANCH`
-  (default `main`).
+- Opcionales: `GITHUB_REPO` (default `nicocarp14/Carvex`), `GITHUB_BRANCH`
+  (default `main`) y `SITE_URL` (default `https://carvexcorrientes.vercel.app`).
 
 Alternativa desde una PC (sin admin): `npm run export:catalog` + commit + push.
+El export también reescribe el sitemap.
+
+### Seguridad de la API
+
+- `GET /api/orders/:id` **no existe** en la API pública: el detalle de pedidos
+  solo se consulta desde el admin autenticado (`/api/admin/orders/:id`).
+- Login limitado a 10 intentos por IP cada 15 minutos.
+- Creación de pedidos limitada a 20 por IP cada 10 minutos.
+- El cuerpo JSON general está limitado a 200 KB; solo `/api/admin/upload`
+  acepta hasta 10 MB para las fotos.
 
 ## Panel admin
 

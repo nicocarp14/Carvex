@@ -1,5 +1,11 @@
 import type { PrismaClient } from "@prisma/client";
-import { buildCatalog, renderFallbackFile, CATALOG_FILE_PATH } from "./catalog.js";
+import {
+  buildCatalog,
+  renderFallbackFile,
+  renderSitemap,
+  CATALOG_FILE_PATH,
+  SITEMAP_FILE_PATH,
+} from "./catalog.js";
 import { commitFiles, getRepoFileText, isGitHubConfigured } from "./github.js";
 
 // Publicación automática del catálogo estático a GitHub.
@@ -89,18 +95,29 @@ export async function publishCatalogNow(prisma: PrismaClient): Promise<PublishRe
   }
 
   const catalog = await buildCatalog(prisma);
-  const content = renderFallbackFile(catalog);
-  const current = await getRepoFileText(CATALOG_FILE_PATH);
+  const fallback = renderFallbackFile(catalog);
+  const sitemap = renderSitemap(catalog);
 
-  if (current?.text === content) {
+  // Leemos ambos archivos y commiteamos solo lo que cambió.
+  const [currentFallback, currentSitemap] = await Promise.all([
+    getRepoFileText(CATALOG_FILE_PATH),
+    getRepoFileText(SITEMAP_FILE_PATH),
+  ]);
+
+  const files = [];
+  if (currentFallback?.text !== fallback) {
+    files.push({ path: CATALOG_FILE_PATH, content: fallback });
+  }
+  if (currentSitemap?.text !== sitemap) {
+    files.push({ path: SITEMAP_FILE_PATH, content: sitemap });
+  }
+
+  if (files.length === 0) {
     last = { at: new Date().toISOString(), ok: true, changed: false };
     return { changed: false };
   }
 
-  const commit = await commitFiles(
-    [{ path: CATALOG_FILE_PATH, content }],
-    "Actualizar catálogo desde el admin",
-  );
+  const commit = await commitFiles(files, "Actualizar catálogo y sitemap desde el admin");
 
   last = {
     at: new Date().toISOString(),

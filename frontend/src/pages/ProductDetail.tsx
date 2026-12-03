@@ -4,6 +4,7 @@ import { fetchProductBySlug } from "../lib/api";
 import { flyToCart } from "../lib/flyToCart";
 import { trackAddToCart } from "../lib/analytics";
 import { buildProductJsonLd } from "../lib/jsonLd";
+import { useSeo } from "../lib/seo";
 import type { Product } from "../types";
 import { formatPrice } from "../lib/format";
 import { useCart } from "../store/cart";
@@ -38,11 +39,17 @@ export default function ProductDetail() {
     };
   }, [slug]);
 
-  useEffect(() => {
-    document.title = product
+  useSeo({
+    title: product
       ? `${product.name} (${product.brand}) | Carvex`
-      : "Carvex | Detailing Vonixx Argentina";
-  }, [product]);
+      : "Carvex | Detailing Vonixx Argentina",
+    description: product?.description,
+    path: `/producto/${product?.slug ?? slug}`,
+    image: product?.imageUrl || undefined,
+    type: "product",
+    // Si el slug no existe, no indexar la página de error.
+    noindex: !loading && !product,
+  });
 
   if (loading)
     return (

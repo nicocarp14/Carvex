@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { fetchProducts, fetchCategories } from "../lib/api";
+import { useSeo } from "../lib/seo";
 import type { Product, Category } from "../types";
 import ProductCard from "../components/ProductCard";
 
@@ -15,18 +16,26 @@ export default function Catalog() {
   const [category, setCategory] = useState(initialCategory);
   const [q, setQ] = useState(initialQ);
   const [sort, setSort] = useState<Sort>("featured");
-  const [maxPrice, setMaxPrice] = useState(40000);
+  // null = "sin filtrar": el máximo se calcula solo desde el catálogo.
+  const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  useEffect(() => {
-    const categoryName = category
-      ? categories.find((c) => c.slug === category)?.name
-      : null;
-    document.title = categoryName
+  const categoryName = category
+    ? categories.find((c) => c.slug === category)?.name
+    : null;
+
+  useSeo({
+    title: categoryName
       ? `${categoryName} | Catálogo Vonixx — Carvex`
-      : "Catálogo Vonixx — Carvex";
-  }, [category, categories]);
+      : "Catálogo Vonixx — Carvex",
+    description: categoryName
+      ? `${categoryName}: productos Vonixx originales para detailing. Venta a pedido y envío a todo el país.`
+      : "Catálogo completo de productos Vonixx originales para detailing. Venta a pedido por WhatsApp y envío a todo el país.",
+    // Las categorías tienen URL propia; las búsquedas internas no.
+    path: category ? `/catalogo?category=${encodeURIComponent(category)}` : "/catalogo",
+    noindex: Boolean(q),
+  });
 
   useEffect(() => {
     setCategory(searchParams.get("category") ?? "");
@@ -54,13 +63,22 @@ export default function Catalog() {
     };
   }, [category, q]);
 
+  // El techo del slider sale del catálogo real, redondeado a $1.000.
+  // Antes estaba fijo en 40.000 y un producto más caro desaparecía sin aviso.
+  const priceCeiling = useMemo(() => {
+    const highest = products.reduce((max, p) => Math.max(max, p.price), 0);
+    return Math.max(5000, Math.ceil(highest / 1000) * 1000);
+  }, [products]);
+
+  const maxPriceValue = Math.min(maxPrice ?? priceCeiling, priceCeiling);
+
   const visible = useMemo(() => {
-    const f = products.filter((p) => p.price <= maxPrice);
+    const f = products.filter((p) => p.price <= maxPriceValue);
     if (sort === "price-asc") return [...f].sort((a, b) => a.price - b.price);
     if (sort === "price-desc") return [...f].sort((a, b) => b.price - a.price);
     if (sort === "name") return [...f].sort((a, b) => a.name.localeCompare(b.name));
     return [...f].sort((a, b) => Number(b.featured) - Number(a.featured));
-  }, [products, sort, maxPrice]);
+  }, [products, sort, maxPriceValue]);
 
   const upd = (next: string) => {
     setCategory(next);
@@ -73,7 +91,10 @@ export default function Catalog() {
   // Ocultar categorías vacías para no llevar a páginas sin productos
   const visibleCategories = categories.filter((c) => (c._count?.products ?? 1) > 0);
   const activeFilters =
-    (category ? 1 : 0) + (q ? 1 : 0) + (maxPrice < 40000 ? 1 : 0) + (sort !== "featured" ? 1 : 0);
+    (category ? 1 : 0) +
+    (q ? 1 : 0) +
+    (maxPrice !== null && maxPriceValue < priceCeiling ? 1 : 0) +
+    (sort !== "featured" ? 1 : 0);
 
   // ESC cierra el panel de filtros en mobile
   useEffect(() => {
@@ -144,13 +165,13 @@ export default function Catalog() {
           <input
             type="range"
             min={5000}
-            max={40000}
+            max={priceCeiling}
             step={1000}
-            value={maxPrice}
+            value={maxPriceValue}
             onChange={(e) => setMaxPrice(Number(e.target.value))}
             className="mt-2 w-full accent-carvex-900"
           />
-          <p className="text-sm text-slate-600">Hasta ${maxPrice.toLocaleString("es-AR")}</p>
+          <p className="text-sm text-slate-600">Hasta ${maxPriceValue.toLocaleString("es-AR")}</p>
 
           <label className="mt-6 block text-sm font-semibold">Ordenar</label>
           <select

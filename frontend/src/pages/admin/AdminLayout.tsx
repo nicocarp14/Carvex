@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
 import { ApiError, fetchMe } from "../../lib/adminApi";
+import { useSeo } from "../../lib/seo";
 import { useAuth } from "../../store/auth";
 
 const navItems = [
@@ -33,6 +34,8 @@ export default function AdminLayout() {
       if (err instanceof ApiError && err.status === 401) logout();
     });
   }, [token, logout]);
+
+  useSeo({ title: "Panel | Carvex", path: "/admin", noindex: true });
 
   if (!token) return <Navigate to="/admin/login" replace />;
 

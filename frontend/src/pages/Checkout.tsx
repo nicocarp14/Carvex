@@ -5,6 +5,7 @@ import { formatPrice } from "../lib/format";
 import { createOrder } from "../lib/api";
 import { SELLERS, buildWhatsAppMessage, buildWhatsAppUrl } from "../lib/whatsapp";
 import { trackBeginCheckout, trackPurchase } from "../lib/analytics";
+import { useSeo } from "../lib/seo";
 import ProductImage from "../components/ProductImage";
 
 export default function Checkout() {
@@ -27,6 +28,8 @@ export default function Checkout() {
     whatsappUrl: string;
     registered: boolean;
   } | null>(null);
+
+  useSeo({ title: "Checkout | Carvex", path: "/checkout", noindex: true });
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

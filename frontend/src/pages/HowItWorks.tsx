@@ -1,6 +1,14 @@
 import { Link } from "react-router-dom";
+import { useSeo } from "../lib/seo";
 
 export default function HowItWorks() {
+  useSeo({
+    title: "Cómo funciona la venta a pedido | Carvex",
+    description:
+      "Así trabaja Carvex: elegís tus productos Vonixx, pedís por WhatsApp y coordinamos stock, pago y envío a todo el país.",
+    path: "/como-funciona",
+  });
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
       <h1 className="font-display text-3xl font-bold">Cómo trabaja Carvex</h1>
