@@ -46,8 +46,9 @@ No hay inventario. Flujo: cliente pide por WhatsApp -> pedido `PENDIENTE` -> adm
 - **Backend:** Render (`FRONTEND_URL`, `DATABASE_URL`, `JWT_SECRET`)
 - **Base:** Neon Postgres
 
-Render free duerme el backend a los 15 minutos. El repo incluye un keepalive
-automático para evitarlo: ver [`KEEPALIVE.md`](./KEEPALIVE.md).
+Render free duerme el backend a los 15 minutos. La tienda pública **no depende
+de la API** (catálogo estático + WhatsApp), así que puede dormir. El keepalive
+automático está desactivado: ver [`KEEPALIVE.md`](./KEEPALIVE.md).
 
 ## Panel admin
 

@@ -22,7 +22,11 @@ export default function Checkout() {
   const [sellerId, setSellerId] = useState<(typeof SELLERS)[number]["id"]>("primary");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState<{ orderId: number; whatsappUrl: string } | null>(null);
+  const [success, setSuccess] = useState<{
+    orderId: number;
+    whatsappUrl: string;
+    registered: boolean;
+  } | null>(null);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,8 +43,14 @@ export default function Checkout() {
 
     const whatsappWindow = window.open("about:blank", "_blank");
     setSending(true);
+
+    // El pedido se intenta registrar en la base, pero la venta NO depende de
+    // eso: si Neon/Render están dormidos o fallan, igual abrimos WhatsApp.
+    let orderId = Math.floor(Date.now() / 1000) % 100000;
+    let subtotalToSend = subtotal;
+    let registered = false;
+
     try {
-      // 1. El pedido queda registrado en la base (Neon) como PENDIENTE.
       const data = await createOrder({
         ...form,
         items: items.map((item) => ({
@@ -49,33 +59,34 @@ export default function Checkout() {
           qty: item.qty,
         })),
       });
-
-      const whatsappUrl = buildWhatsAppUrl(
-        buildWhatsAppMessage({
-          items,
-          subtotal: data.subtotal,
-          customerName: form.customerName,
-          customerEmail: form.customerEmail,
-          customerPhone: form.customerPhone,
-          orderId: data.order.id,
-        }),
-        SELLERS.find((s) => s.id === sellerId)?.number
-      );
-
-      if (whatsappWindow && !whatsappWindow.closed) {
-        whatsappWindow.opener = null;
-        whatsappWindow.location.href = whatsappUrl;
-      }
-
-      setSuccess({ orderId: data.order.id, whatsappUrl });
-      trackPurchase(data.subtotal, data.order.id);
-      clear();
-    } catch (err) {
-      whatsappWindow?.close();
-      setError(err instanceof Error ? err.message : "No se pudo crear el pedido");
-    } finally {
-      setSending(false);
+      orderId = data.order.id;
+      subtotalToSend = data.subtotal;
+      registered = true;
+    } catch {
+      // Sin base: seguimos por WhatsApp con un número local.
     }
+
+    const whatsappUrl = buildWhatsAppUrl(
+      buildWhatsAppMessage({
+        items,
+        subtotal: subtotalToSend,
+        customerName: form.customerName,
+        customerEmail: form.customerEmail,
+        customerPhone: form.customerPhone,
+        orderId,
+      }),
+      SELLERS.find((s) => s.id === sellerId)?.number
+    );
+
+    if (whatsappWindow && !whatsappWindow.closed) {
+      whatsappWindow.opener = null;
+      whatsappWindow.location.href = whatsappUrl;
+    }
+
+    setSuccess({ orderId, whatsappUrl, registered });
+    trackPurchase(subtotalToSend, orderId);
+    clear();
+    setSending(false);
   };
 
   if (success) {
@@ -85,11 +96,12 @@ export default function Checkout() {
           ✓
         </div>
         <h1 className="mt-6 font-display text-3xl font-bold">
-          ¡Pedido registrado!
+          {success.registered ? "¡Pedido registrado!" : "¡Pedido listo!"}
         </h1>
         <p className="mt-3 text-slate-600">
-          El pedido quedó registrado. En WhatsApp vas a encontrar el detalle para enviárnoslo y
-          confirmar la compra. Coordinamos el pago y el envío por ese chat.
+          {success.registered
+            ? "El pedido quedó registrado. En WhatsApp vas a encontrar el detalle para enviárnoslo y confirmar la compra. Coordinamos el pago y el envío por ese chat."
+            : "Abrimos WhatsApp con el detalle de tu pedido. El sistema no respondió en este momento, pero nos llega igual por el chat: coordinamos pago y envío ahí."}
         </p>
         <a
           href={success.whatsappUrl}

@@ -11,6 +11,8 @@
     "build:frontend": "npm --prefix frontend run build",
     "build:backend": "npm --prefix backend run build",
     "seed": "npm --prefix backend run seed",
+    "backup": "node scripts/backup-db.mjs",
+    "export:catalog": "node scripts/export-catalog.mjs",
     "keepalive": "node scripts/keepalive.mjs"
   },
   "workspaces": [

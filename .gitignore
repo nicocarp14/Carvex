@@ -6,6 +6,7 @@ dist/
 .DS_Store
 frontend/dist/
 backend/dist/
+*.tsbuildinfo
 backend/generated/
 .neon
 CONTEXT.md

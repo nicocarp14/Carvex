@@ -169,8 +169,7 @@ export default function Catalog() {
         <div>
           {loading ? (
             <div className="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
-              Cargando productos... si es la primera visita del día, el servidor puede tardar hasta
-              40 segundos en despertar.
+              Cargando productos...
             </div>
           ) : visible.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">

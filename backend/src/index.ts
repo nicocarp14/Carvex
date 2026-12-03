@@ -19,6 +19,10 @@ const allowedOrigins = (process.env.FRONTEND_URL ?? "http://localhost:5173")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+// Productos que todavía no están listos para publicar (sin foto/descripción).
+// No se borran porque tienen pedidos asociados: se ocultan solo de la tienda.
+const HIDDEN_PRODUCT_SLUGS = ["blend-500", "vertex-500ml", "native-spray-wax"];
+
 app.use(
   cors({
     origin(origin, callback) {
@@ -30,13 +34,20 @@ app.use(
 );
 app.use(express.json());
 
-app.get("/api/health", async (_req, res) => {
+// Health liviano: NO toca la base. Render lo usa para saber si el proceso vive
+// sin despertar el compute de Neon (eso era lo que agotaba la cuota free).
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, service: "carvex-api" });
+});
+
+// Chequeo real de base, solo para diagnóstico manual/monitoreo puntual.
+app.get("/api/health/db", async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
-    res.json({ ok: true, service: "carvex-api", db: true });
+    res.json({ ok: true, db: true });
   } catch (err) {
     console.error("Health check: falló la BD", err);
-    res.status(503).json({ ok: false, service: "carvex-api", db: false });
+    res.status(503).json({ ok: false, db: false });
   }
 });
 
@@ -44,7 +55,11 @@ app.get("/api/health", async (_req, res) => {
 app.get("/sitemap.xml", async (_req, res, next) => {
   try {
     const [products, categories] = await Promise.all([
-      prisma.product.findMany({ select: { slug: true, updatedAt: true }, orderBy: { name: "asc" } }),
+      prisma.product.findMany({
+        where: { slug: { notIn: HIDDEN_PRODUCT_SLUGS } },
+        select: { slug: true, updatedAt: true },
+        orderBy: { name: "asc" },
+      }),
       prisma.category.findMany({ select: { slug: true, updatedAt: true }, orderBy: { name: "asc" } }),
     ]);
     const base = "https://carvexcorrientes.vercel.app";
@@ -76,7 +91,11 @@ app.get("/api/categories", async (_req, res, next) => {
   try {
     const categories = await prisma.category.findMany({
       orderBy: { name: "asc" },
-      include: { _count: { select: { products: true } } },
+      include: {
+        _count: {
+          select: { products: { where: { slug: { notIn: HIDDEN_PRODUCT_SLUGS } } } },
+        },
+      },
     });
     res.json(categories);
   } catch (err) {
@@ -89,6 +108,7 @@ app.get("/api/products", async (req, res, next) => {
     const { category, featured, q } = req.query as Record<string, string | undefined>;
     const products = await prisma.product.findMany({
       where: {
+        slug: { notIn: HIDDEN_PRODUCT_SLUGS },
         ...(category ? { category: { slug: category } } : {}),
         ...(featured === "true" ? { featured: true } : {}),
         ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }] } : {}),
@@ -111,10 +131,15 @@ app.get("/api/products/:slug", async (req, res, next) => {
         // productos relacionados misma categoría
       },
     });
-    if (!product) return res.status(404).json({ error: "Producto no encontrado" });
+    if (!product || HIDDEN_PRODUCT_SLUGS.includes(product.slug)) {
+      return res.status(404).json({ error: "Producto no encontrado" });
+    }
 
     const related = await prisma.product.findMany({
-      where: { categoryId: product.categoryId, slug: { not: product.slug } },
+      where: {
+        categoryId: product.categoryId,
+        slug: { notIn: [...HIDDEN_PRODUCT_SLUGS, product.slug] },
+      },
       include: { category: true },
       take: 4,
     });
