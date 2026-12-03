@@ -40,7 +40,7 @@ export const categoriesFallback: Category[] = [
     "name": "Pulimentos",
     "slug": "pulimentos",
     "_count": {
-      "products": 2
+      "products": 1
     }
   },
   {
@@ -850,32 +850,6 @@ export const productsFallback: Product[] = [
       "id": 5,
       "name": "Llantas y Exterior",
       "slug": "exterior"
-    }
-  },
-  {
-    "id": 156,
-    "name": "ZZZ Prueba automatica",
-    "slug": "zzz-prueba-automatica",
-    "brand": "Vonixx",
-    "price": 1000,
-    "originalPrice": null,
-    "imageUrl": "/productos/alumax.jpg",
-    "description": "Producto temporal para verificar la publicacion automatica. Se borra solo.",
-    "usage": "No usar.",
-    "size": "Unico",
-    "variants": [
-      {
-        "id": "unico",
-        "size": "Unico",
-        "price": 1000,
-        "originalPrice": null
-      }
-    ],
-    "featured": false,
-    "category": {
-      "id": 8,
-      "name": "Pulimentos",
-      "slug": "pulimentos"
     }
   }
 ];
