@@ -1,31 +1,26 @@
 import type { Product, Category } from "../types";
 import { productsFallback, categoriesFallback } from "../data/fallback";
-import * as real from "./api.real";
+
+// La tienda pública es 100% estática: para mostrar el catálogo NO llama a la
+// API. Así Render y Neon pueden dormir y no se consume la cuota free.
+// El catálogo vive en ../data/fallback.ts y se regenera con
+// `npm run export:catalog` (ver README).
+//
+// Lo único que sigue usando la API es el checkout (`createOrder`), y si la API
+// está dormida/caída la venta sigue igual por WhatsApp.
 
 // Productos que todavía no están listos para publicar (sin foto/descripción).
 // No se borran porque tienen pedidos asociados: solo se ocultan de la tienda.
 const HIDDEN_PRODUCT_SLUGS = new Set(["blend-500", "vertex-500ml", "native-spray-wax"]);
 const isHidden = (product: Product) => HIDDEN_PRODUCT_SLUGS.has(product.slug);
 
-export const fetchProducts = async (params?: {
+type CatalogParams = {
   category?: string;
   featured?: boolean;
   q?: string;
-}): Promise<Product[]> => {
-  try {
-    const data = await real.fetchProducts(params);
-    const visible = data.filter((product) => !isHidden(product));
-    return visible.length ? visible : filterFallback(params);
-  } catch {
-    return filterFallback(params);
-  }
 };
 
-const filterFallback = (params?: {
-  category?: string;
-  featured?: boolean;
-  q?: string;
-}): Product[] => {
+const filterProducts = (params?: CatalogParams): Product[] => {
   return productsFallback.filter((p) => {
     if (isHidden(p)) return false;
     if (params?.category && p.category.slug !== params.category) return false;
@@ -39,22 +34,13 @@ const filterFallback = (params?: {
   });
 };
 
+export const fetchProducts = async (params?: CatalogParams): Promise<Product[]> =>
+  filterProducts(params);
+
 export const fetchProductBySlug = async (slug: string): Promise<Product | null> => {
   if (HIDDEN_PRODUCT_SLUGS.has(slug)) return null;
 
-  try {
-    const live = await real.fetchProductBySlug(slug);
-    if (live) {
-      return {
-        ...live,
-        related: (live.related ?? []).filter((p) => !isHidden(p)),
-      };
-    }
-  } catch {
-    // API dormida/caída: seguimos con el catálogo estático.
-  }
-
-  const found = productsFallback.find((p) => p.slug === slug) ?? null;
+  const found = productsFallback.find((p) => p.slug === slug);
   if (!found) return null;
 
   return {
@@ -65,14 +51,7 @@ export const fetchProductBySlug = async (slug: string): Promise<Product | null> 
   };
 };
 
-export const fetchCategories = async (): Promise<Category[]> => {
-  try {
-    const data = await real.fetchCategories();
-    return data.length ? data : categoriesFallback;
-  } catch {
-    return categoriesFallback;
-  }
-};
+export const fetchCategories = async (): Promise<Category[]> => categoriesFallback;
 
 export { createOrder } from "./api.real";
 export type { CreateOrderPayload } from "./api.real";

@@ -178,6 +178,13 @@ export default function AdminProducts() {
         </button>
       </div>
 
+      <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <strong>Importante:</strong> la tienda pública usa un catálogo estático. Los cambios que
+        hagas acá se guardan en la base, pero no se ven en la web hasta correr{" "}
+        <code className="rounded bg-amber-100 px-1">npm run export:catalog</code> y volver a
+        desplegar el frontend.
+      </div>
+
       {error && (
         <p className="mb-4 rounded-lg bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</p>
       )}

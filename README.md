@@ -50,6 +50,24 @@ Render free duerme el backend a los 15 minutos. La tienda pública **no depende
 de la API** (catálogo estático + WhatsApp), así que puede dormir. El keepalive
 automático está desactivado: ver [`KEEPALIVE.md`](./KEEPALIVE.md).
 
+## Catálogo estático
+
+La tienda pública no consulta la API para mostrar productos: usa
+`frontend/src/data/fallback.ts`. Para que Render/Neon puedan dormir y no se
+consuma la cuota free, ese archivo es la fuente del catálogo visible.
+
+Cuando edites productos en el panel admin, no se reflejan en la web hasta
+regenerar y desplegar:
+
+```bash
+npm run export:catalog   # requiere la API despierta (puede tardar ~60 s)
+npm run build:frontend
+git add frontend/src/data/fallback.ts && git commit -m "Actualizar catálogo" && git push
+```
+
+Los 3 productos incompletos (`blend-500`, `vertex-500ml`, `native-spray-wax`)
+quedan ocultos y no se exportan. No se borran porque tienen pedidos asociados.
+
 ## Panel admin
 
 - URL: `/admin/login`
