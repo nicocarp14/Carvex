@@ -8,7 +8,7 @@ export const categoriesFallback: Category[] = [
     "name": "Acondicionadores e Interior",
     "slug": "interior",
     "_count": {
-      "products": 4
+      "products": 5
     }
   },
   {
@@ -464,6 +464,32 @@ export const productsFallback: Product[] = [
       "id": 5,
       "name": "Llantas y Exterior",
       "slug": "exterior"
+    }
+  },
+  {
+    "id": 157,
+    "name": "Vertex",
+    "slug": "vertex",
+    "brand": "Vonixx",
+    "price": 20000,
+    "originalPrice": null,
+    "imageUrl": "/images/vertex.jpg",
+    "description": ".",
+    "usage": ".",
+    "size": "1,5L",
+    "variants": [
+      {
+        "id": "1-5l",
+        "size": "1,5L",
+        "price": 20000,
+        "originalPrice": null
+      }
+    ],
+    "featured": false,
+    "category": {
+      "id": 4,
+      "name": "Acondicionadores e Interior",
+      "slug": "interior"
     }
   },
   {
