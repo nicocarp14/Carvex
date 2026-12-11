@@ -8,7 +8,7 @@ export const categoriesFallback: Category[] = [
     "name": "Acondicionadores e Interior",
     "slug": "interior",
     "_count": {
-      "products": 5
+      "products": 6
     }
   },
   {
@@ -902,6 +902,32 @@ export const productsFallback: Product[] = [
       "id": 5,
       "name": "Llantas y Exterior",
       "slug": "exterior"
+    }
+  },
+  {
+    "id": 155,
+    "name": "native spray wax",
+    "slug": "native-spray-wax",
+    "brand": "Vonixx",
+    "price": 24780,
+    "originalPrice": null,
+    "imageUrl": "/images/native-spray-wax.jpg",
+    "description": "a",
+    "usage": "a",
+    "size": "500ml",
+    "variants": [
+      {
+        "id": "500ml",
+        "size": "500ml",
+        "price": 24780,
+        "originalPrice": null
+      }
+    ],
+    "featured": false,
+    "category": {
+      "id": 4,
+      "name": "Acondicionadores e Interior",
+      "slug": "interior"
     }
   }
 ];
