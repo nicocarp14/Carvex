@@ -8,7 +8,7 @@ export const categoriesFallback: Category[] = [
     "name": "Acondicionadores e Interior",
     "slug": "interior",
     "_count": {
-      "products": 6
+      "products": 7
     }
   },
   {
@@ -902,6 +902,32 @@ export const productsFallback: Product[] = [
       "id": 5,
       "name": "Llantas y Exterior",
       "slug": "exterior"
+    }
+  },
+  {
+    "id": 159,
+    "name": "intense",
+    "slug": "intense",
+    "brand": "Vonixx",
+    "price": 20640,
+    "originalPrice": null,
+    "imageUrl": "/images/intense.jpg",
+    "description": ".",
+    "usage": ".",
+    "size": "500ml",
+    "variants": [
+      {
+        "id": "500ml",
+        "size": "500ml",
+        "price": 20640,
+        "originalPrice": null
+      }
+    ],
+    "featured": false,
+    "category": {
+      "id": 4,
+      "name": "Acondicionadores e Interior",
+      "slug": "interior"
     }
   },
   {
