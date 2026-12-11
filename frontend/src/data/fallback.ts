@@ -16,7 +16,7 @@ export const categoriesFallback: Category[] = [
     "name": "Ceras",
     "slug": "ceras",
     "_count": {
-      "products": 2
+      "products": 3
     }
   },
   {
@@ -386,6 +386,32 @@ export const productsFallback: Product[] = [
       "id": 4,
       "name": "Acondicionadores e Interior",
       "slug": "interior"
+    }
+  },
+  {
+    "id": 153,
+    "name": "Blend Ceramic & Carnauba Spray Wax",
+    "slug": "blend-500",
+    "brand": "Vonixx",
+    "price": 24780,
+    "originalPrice": null,
+    "imageUrl": "/images/blend-500.jpg",
+    "description": "a",
+    "usage": "a",
+    "size": "500",
+    "variants": [
+      {
+        "id": "500",
+        "size": "500",
+        "price": 24780,
+        "originalPrice": null
+      }
+    ],
+    "featured": false,
+    "category": {
+      "id": 9,
+      "name": "Ceras",
+      "slug": "ceras"
     }
   },
   {
