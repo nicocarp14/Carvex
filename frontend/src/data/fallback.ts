@@ -16,7 +16,7 @@ export const categoriesFallback: Category[] = [
     "name": "Ceras",
     "slug": "ceras",
     "_count": {
-      "products": 2
+      "products": 3
     }
   },
   {
@@ -850,6 +850,32 @@ export const productsFallback: Product[] = [
       "id": 5,
       "name": "Llantas y Exterior",
       "slug": "exterior"
+    }
+  },
+  {
+    "id": 158,
+    "name": "blend",
+    "slug": "blend",
+    "brand": "Vonixx",
+    "price": 24500,
+    "originalPrice": null,
+    "imageUrl": "/images/blend.jpg",
+    "description": ".",
+    "usage": ".",
+    "size": "500ml",
+    "variants": [
+      {
+        "id": "500ml",
+        "size": "500ml",
+        "price": 24500,
+        "originalPrice": null
+      }
+    ],
+    "featured": false,
+    "category": {
+      "id": 9,
+      "name": "Ceras",
+      "slug": "ceras"
     }
   }
 ];
